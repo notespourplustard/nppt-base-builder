@@ -162,5 +162,39 @@ CREATE POLICY "anon_insert" ON public.page_views
 CREATE POLICY "authenticated_read" ON public.page_views
   FOR SELECT TO authenticated USING (true);
 
+-- ── Storage bucket pour les avatars ──
+-- Cree le bucket "avatars" via Supabase:execute_sql :
+--   INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', true);
+--
+-- Puis les policies RLS sur storage.objects :
+
+-- L'utilisateur peut uploader dans son propre dossier (prefixe = son user_id)
+CREATE POLICY "avatar_upload" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- L'utilisateur peut mettre a jour/supprimer ses propres fichiers
+CREATE POLICY "avatar_update" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+CREATE POLICY "avatar_delete" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- Lecture publique (le bucket est public, les avatars sont visibles par tous)
+CREATE POLICY "avatar_public_read" ON storage.objects
+  FOR SELECT TO anon, authenticated
+  USING (bucket_id = 'avatars');
+
 -- ── Donnees initiales ──
 -- (inserees separement via Supabase:execute_sql avec les valeurs de l'interview)
