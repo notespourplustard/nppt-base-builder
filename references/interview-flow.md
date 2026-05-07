@@ -15,7 +15,10 @@ C'est quoi une Base ? C'est ton espace personnel sur le web :
 On va y aller étape par étape. À chaque moment, je t'explique ce qu'on fait et pourquoi.
 Si un truc n'est pas clair, dis-le moi, je reformule.
 
-Ça va prendre environ 30-45 minutes. Prêt-e ?
+Et si à n'importe quel moment tu vois une erreur, fais un screenshot 
+et colle-le ici. Je t'expliquerai ce qui se passe et on corrigera ensemble.
+
+Ça va prendre environ 30-45 minutes. Prêt·e ?
 ```
 
 Vérifications :
@@ -25,53 +28,38 @@ Vérifications :
   - Linux : `curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt-get install -y nodejs`
 - `npm --version` — devrait être là si Node est installé
 
-## Bloc 1 — Supabase
+Si quelque chose ne va pas : "Pas de panique, montre-moi ce que tu vois et on règle ça."
 
-### Question 1.1
-"Est-ce que tu as déjà un compte Supabase ?"
+## Bloc 1 — Vérifier Supabase
 
-**Si non** :
-```
-Pas de souci, on va en créer un :
-
-1. Ouvre ton navigateur et va sur https://supabase.com
-2. Clique sur "Start your project"
-3. Connecte-toi avec GitHub ou crée un compte avec ton email
-4. Une fois connecté, tu arrives sur ton Dashboard
-
-Dis-moi quand c'est fait.
-```
-
-**Si oui** : passer à 1.2
-
-### 1.2 — Connecter le MCP
-```
-On va connecter Supabase à Claude Code. C'est un "pont" qui me permet 
-de lire et écrire dans ta base de données directement depuis ici.
-
-Tape cette commande :
-claude mcp add supabase --transport sse https://mcp.supabase.com/mcp
-
-Une page va s'ouvrir dans ton navigateur. Connecte-toi et autorise l'accès.
-
-IMPORTANT : après cette commande, il faut redémarrer Claude Code 
-pour que la connexion soit prise en compte. Ferme Claude Code et relance-le.
-```
-
-Vérifier avec `Supabase:list_projects`.
-
-### 1.3 — Créer le projet
-"Comment tu veux appeler ton projet Supabase ? (ex: ma-base, mon-cockpit)"
-
-Utiliser `Supabase:create_project` avec :
-- name : réponse utilisateur
-- region : "eu-west-1" (proposer, confirmer)
-- db_pass : générer automatiquement
-
-Attendre que le projet soit ready (ça peut prendre 1 à 2 minutes, c'est normal). Récupérer les clés via MCP.
+**Prérequis** : l'utilisateur doit avoir un projet Supabase créé ET le MCP connecté avant de lancer ce skill. Le skill vérifie que tout est en place.
 
 ```
-Ton projet "[nom]" est créé ! J'ai récupéré automatiquement tes clés d'accès.
+Avant de commencer, je vérifie que ta connexion Supabase fonctionne...
+```
+
+→ Appeler `Supabase:list_projects` pour vérifier.
+
+**Si ça fonctionne** : lister les projets et demander lequel utiliser.
+```
+Connexion OK ! Je vois ton projet "[nom]".
+On utilise celui-là ?
+```
+
+**Si ça ne fonctionne pas** :
+```
+Je n'arrive pas à me connecter à Supabase. Vérifie que :
+1. Tu as bien lancé : claude mcp add supabase --transport sse https://mcp.supabase.com/mcp
+2. Tu as redémarré Claude Code après (fermer et rouvrir)
+3. Tu t'es connecté avec ton compte Supabase quand la page s'est ouverte
+
+Réessaie et dis-moi ce que tu vois.
+```
+
+Une fois le projet confirmé, récupérer les clés via `Supabase:get_project_url` et `Supabase:get_publishable_keys`.
+
+```
+J'ai récupéré automatiquement les clés de ton projet.
 
 Petit point sécurité : ton projet a deux clés.
 - La clé "anon" (publique) : elle sera dans ton code, c'est normal. 
@@ -82,29 +70,76 @@ Petit point sécurité : ton projet a deux clés.
 
 ## Bloc 2 — Auth
 
-### 2.1 — Vérifier le magic link
-Donner le lien exact : `https://supabase.com/dashboard/project/[REF]/auth/providers`
-- Vérifier Email provider activé
-- Vérifier Magic Link activé
+### 2.1 — Configurer la sécurité de l'inscription
 
-### 2.2 — Désactiver le signup public
 ```
-Pour sécuriser ta Base, on va désactiver l'inscription publique.
-Va dans Authentication > Providers > Email, et désactive "Allow new users to sign up".
-On va créer ton compte admin manuellement juste après.
+On va sécuriser ton projet pour que personne d'autre que toi ne puisse 
+se connecter à ton admin.
+
+Va dans le dashboard Supabase de ton projet :
+Authentication → Settings (dans le menu de gauche)
+
+Tu vas voir une section "User Signups". Configure ces 4 réglages :
+
+  ☐ Allow new users to sign up → OFF (grisé)
+  ☐ Allow manual linking → OFF (grisé)
+  ☐ Allow anonymous sign-ins → OFF (grisé)
+  ☑ Confirm email → ON (vert)
+
+Puis clique "Save changes" en bas.
+
+Ça veut dire quoi ? En désactivant l'inscription publique, personne ne peut 
+créer de compte sur ta Base. On va créer ton compte admin manuellement 
+juste après — tu seras la seule personne à pouvoir se connecter.
+
+Dis-moi quand c'est fait. Si tu ne trouves pas ces réglages, 
+fais un screenshot de ce que tu vois et montre-le moi.
 ```
 
-### 2.3 — Créer le compte admin
-```
-Je vais créer ton compte admin directement via Supabase.
-```
-Utiliser l'API Supabase Auth admin (`Supabase:execute_sql` ou l'API admin `createUser`) pour créer l'utilisateur avec l'email fourni au bloc 7.
-Puis mettre à jour le profil : `UPDATE public.profiles SET role = 'admin' WHERE email = '[ADMIN_EMAIL]'`.
+### 2.2 — Vérifier le magic link
 
-### 2.4 — URLs de redirection
-Donner le lien : `https://supabase.com/dashboard/project/[REF]/auth/url-configuration`
-- Site URL : `http://localhost:3000`
-- Redirect URLs : `http://localhost:3000/**`
+```
+Maintenant on va vérifier que le "magic link" est bien activé. 
+C'est le système qui t'envoie un lien par email pour te connecter, 
+sans mot de passe.
+
+Va dans Authentication → Providers → Email
+Vérifie que "Enable Email provider" est bien activé (toggle vert).
+
+Si c'est le cas, c'est bon, passe à la suite.
+```
+
+### 2.3 — URLs de redirection
+
+```
+Dernière chose : il faut dire à Supabase où t'envoyer après que 
+tu aies cliqué sur le magic link.
+
+Va dans Authentication → URL Configuration :
+
+1. Dans "Site URL", mets : http://localhost:3000
+2. Dans "Redirect URLs", ajoute : http://localhost:3000/**
+   (Le /** autorise toutes les pages de ton app)
+3. Clique "Save"
+
+Plus tard, quand tu mettras ton app en ligne, tu ajouteras ici 
+ton vrai nom de domaine. Mais pour l'instant, localhost suffit.
+
+Dis-moi quand c'est fait.
+```
+
+### 2.4 — Créer le compte admin
+
+Ce bloc s'exécute APRÈS le bloc 7 (quand on a l'email admin).
+
+```
+Je vais créer ton compte admin directement.
+```
+
+Utiliser `Supabase:execute_sql` pour inviter l'utilisateur via l'API auth admin, puis mettre à jour le profil :
+```sql
+UPDATE public.profiles SET role = 'admin' WHERE email = '[ADMIN_EMAIL]';
+```
 
 ## Bloc 3 — Identité
 
@@ -186,6 +221,8 @@ dans une prochaine session. Là, on pose les fondations.
 
 Valider le format email.
 
+→ Une fois l'email récupéré, exécuter le bloc 2.4 (création du compte admin).
+
 ## Récap
 
 ```
@@ -214,3 +251,12 @@ Rappel : tout est modifiable dans les réglages de ton admin.
 
 C'est bon ? Je lance la construction ?
 ```
+
+## Messages d'encouragement (à insérer entre les étapes de génération)
+
+Pendant la génération, alterner entre ces messages pour garder l'apprenant engagé :
+
+- "Ça avance bien. Si quelque chose clignote ou affiche un message bizarre dans ton terminal, c'est normal — c'est juste le processus de construction qui travaille."
+- "Si à un moment tu vois un écran rouge ou un message d'erreur, ne panique pas. Fais un screenshot et montre-le moi, on règle ça ensemble."
+- "N'hésite jamais à m'interrompre pour poser une question. Il n'y a pas de question bête ici."
+- "Si tu veux comprendre ce que je viens de faire, demande-moi — je t'explique."

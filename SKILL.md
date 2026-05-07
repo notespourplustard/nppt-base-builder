@@ -7,7 +7,10 @@ description: "Crée ta Base personnelle — app web Next.js + Supabase avec admi
 
 Ce skill génère un projet complet "base personnelle" : une app Next.js avec une partie publique (vitrine + login magic link) et une partie admin protégée. Template opérationnel que n'importe qui peut installer en partant de zéro.
 
-Le seul prérequis : avoir Claude Code qui tourne.
+**Prérequis** :
+- Claude Code installé et fonctionnel
+- Un projet Supabase créé
+- Le MCP Supabase connecté à Claude Code (`claude mcp add supabase --transport sse https://mcp.supabase.com/mcp` + redémarrage)
 
 ## Principes
 
@@ -16,6 +19,7 @@ Le seul prérequis : avoir Claude Code qui tourne.
 - **"Tu pourras changer ça dans les réglages"** — le dire à CHAQUE choix. Ça déstresse les débutants.
 - **Tutoyer.** Ton d'un ami patient, pas d'un prof.
 - **Messages en français.** Toasts, erreurs, commentaires de code.
+- **Encourager à demander de l'aide.** Entre les étapes, rappeler que l'utilisateur peut faire un screenshot d'une erreur et le coller ici, ou poser n'importe quelle question à tout moment.
 
 ## Stack technique
 
@@ -36,28 +40,46 @@ Afficher le message d'accueil (voir `references/interview-flow.md`). Vérifier :
 - `node --version` → si absent, guider l'installation selon l'OS
 - `npm --version`
 
-### Bloc 1 — Supabase
+### Bloc 1 — Vérifier Supabase
 
-Objectif : projet Supabase connecté via MCP.
+L'utilisateur arrive avec un projet Supabase déjà créé et le MCP connecté. Le skill vérifie que tout fonctionne :
 
-1. Demander si l'utilisateur a un compte Supabase. Si non, le guider vers https://supabase.com pour créer un compte.
-2. Une fois le compte confirmé, connecter le MCP : `claude mcp add supabase --transport sse https://mcp.supabase.com/mcp`
-3. Vérifier la connexion : `Supabase:list_projects`
-4. Créer le projet via `Supabase:create_project` (demander le nom + région)
-5. Récupérer les clés automatiquement via `Supabase:get_project_url` et `Supabase:get_publishable_keys`
-6. Expliquer la différence anon key (publique) vs service_role key (secrète)
+1. Appeler `Supabase:list_projects` pour vérifier la connexion
+2. Si ça échoue → guider le dépannage (MCP pas connecté, pas redémarré, etc.)
+3. Si OK → demander quel projet utiliser
+4. Récupérer les clés automatiquement via `Supabase:get_project_url` et `Supabase:get_publishable_keys`
 
 ### Bloc 2 — Auth magic link
 
-Guider la configuration dans le dashboard Supabase :
-- Vérifier que le provider Email est activé
-- Configurer le Site URL (`http://localhost:3000`) et les redirect URLs (`http://localhost:3000/**`)
+Guider la configuration dans le dashboard Supabase. L'utilisateur navigue dans les menus suivants :
+
+**Étape 2.1 — Sécuriser l'inscription** (Authentication → Settings → Sign In / Providers)
+
+Dans la section "User Signups" en haut de la page, configurer :
+- "Allow new users to sign up" → **OFF** (toggle grisé)
+- "Allow manual linking" → **OFF** (toggle grisé)
+- "Allow anonymous sign-ins" → **OFF** (toggle grisé)
+- "Confirm email" → **ON** (toggle vert)
+- Cliquer "Save changes"
+
+Puis dans la section "Auth Providers" plus bas, vérifier que "Email" est bien activé (toggle vert).
+
+**Étape 2.2 — URLs de redirection** (Authentication → URL Configuration)
+
+- "Site URL" : `http://localhost:3000`
+- "Redirect URLs" : ajouter `http://localhost:3000/**`
+- Cliquer "Save"
+
+**Étape 2.3 — Créer le compte admin** (s'exécute après le bloc 7, quand on a l'email)
+
+Créer l'utilisateur via l'API Supabase Auth, puis UPDATE le profil pour `role = 'admin'`.
+L'utilisateur verra son compte apparaître dans Authentication → Users.
 
 ### Bloc 3 — Identité
 
 Demander :
 1. Nom du projet (ex: "Mon QG", "La Base")
-2. Slug (auto-généré, modifiable)
+2. Slug (auto-généré, modifiable) — expliquer sans jargon
 3. Description courte (1 phrase)
 
 ### Bloc 4 — Personnalisation
@@ -82,6 +104,7 @@ Expliquer le concept d'agent IA. Créer un agent "Journal de bord" fonctionnel :
 ### Bloc 7 — Email admin
 
 Adresse email pour le magic link admin.
+→ Une fois l'email récupéré, exécuter le bloc 2.3 (création du compte admin).
 
 ### Récap → Confirmation → Génération
 
@@ -91,24 +114,63 @@ Afficher un récapitulatif complet. Attendre le "oui" avant de générer.
 
 Charger `references/migration-template.sql` et `references/design-system.md` pendant la génération.
 
-1. **Migration SQL** — montrer le SQL avec explications, appliquer via `Supabase:apply_migration`. Inclut toutes les tables + toutes les policies RLS + les policies Storage. Expliquer les RLS en termes simples ("un videur à l'entrée de ta base de données — il vérifie que seul toi peux accéder à tes données").
-2. **Storage bucket** — créer le bucket `avatars` (privé) via `Supabase:execute_sql` : `INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', false);`
+**Entre chaque étape**, rappeler à l'utilisateur : "Si tu vois une erreur ou un écran bizarre, fais un screenshot et montre-le moi. N'hésite jamais à poser une question."
+
+1. **Migration SQL** — montrer le SQL avec explications, appliquer via `Supabase:apply_migration`. Inclut toutes les tables + toutes les policies RLS + les policies Storage + la fonction `is_admin()`. Expliquer les RLS en termes simples ("un videur à l'entrée de ta base de données — il vérifie que seul toi peux accéder à tes données").
+2. **Storage bucket** — créer le bucket `avatars` (privé) via `Supabase:execute_sql` : `INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', false) ON CONFLICT (id) DO NOTHING;`
 3. **Données initiales** — insérer settings, onglets, agent via `Supabase:execute_sql`
-4. **Scaffolding** — `npx create-next-app@latest [slug] --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm`, installer les deps, `.env.local` avec les vraies clés, `tailwind.config.ts`. Vérifier que le `.gitignore` contient bien `.env.local` et `node_modules/`.
-4b. **Validation env** — créer `lib/env.ts` pour valider la présence de `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` au démarrage.
-4c. **Types Supabase** — générer les types TypeScript via `Supabase:generate_typescript_types` et les placer dans `lib/types.ts`.
-5. **Fondations** — types, client Supabase, AuthContext (`contexts/AuthContext.tsx`), ThemeProvider (dark mode), hooks (useAuth, useTheme, useDashboardTabs, useAgents, useNotifications, useSettings)
-5b. **Auth flow** — route `auth/callback/route.ts` (échange du code auth contre une session), `middleware.ts` (protège les routes admin, redirige vers login si non authentifié), et `contexts/AuthContext.tsx` (fournit l'état d'auth à toute l'app, expose user + signOut).
-6. **UI de base** — composants réutilisables (Button, Input, Badge, Modal, ThemeToggle)
-7. **Layout admin** — Sidebar, TopBar (avec ThemeToggle + AvatarDropdown contenant "Mon profil" et "Se déconnecter"), AdminLayout. Structure `src/app/(admin)/`
-8. **Pages admin** — Dashboard (StatCards, activité récente, agents actifs), pages onglets (placeholder "En construction"), page agent (fiche + CRUD journal), page réglages, page profil
-9. **Page publique** — `src/app/(public)/` : HomePage selon tonalité choisie + LoginPage magic link
-10. **Page réglages complète** — Général (nom, description, slug, couleur accent live) + Tableaux de bord (CRUD onglets, réordonner) + Agents (CRUD complet)
-11. **Page profil** — nom, avatar (upload vers bucket privé + signed URL), choix du thème (light/dark/system)
-12. **Notifications** — cloche dans TopBar avec badge compteur
-13. **CLAUDE.md** — généré à partir de l'interview : stack, conventions, tables, comment relancer
-14. **README.md + PERSONNALISATION.md** — charger `references/readme-template.md`
-15. **Test bout-en-bout guidé** — vérifier page publique, magic link, dashboard, réglages, dark mode (toggle light/dark/system), page profil (nom, avatar, thème), déconnexion (via dropdown avatar puis reconnexion magic link)
+4. **Compte admin** — créer l'utilisateur avec l'email du bloc 7, puis `UPDATE profiles SET role = 'admin'`
+5. **Scaffolding** — `npx create-next-app@latest [slug] --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm`, installer les deps supplémentaires, `.env.local` avec les vraies clés, `tailwind.config.ts`. Vérifier que le `.gitignore` contient bien `.env.local`.
+5b. **Validation env** — créer `lib/env.ts` pour valider la présence de `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` au démarrage avec un message clair si absent.
+5c. **Types Supabase** — générer les types TypeScript via `Supabase:generate_typescript_types` et les placer dans `lib/types.ts`.
+6. **Fondations** — types, client Supabase (`@supabase/ssr`), AuthContext (`contexts/AuthContext.tsx`), ThemeProvider (dark mode), hooks (useAuth, useTheme, useDashboardTabs, useAgents, useNotifications, useSettings)
+6b. **Auth flow** — `middleware.ts` (protège les routes admin, redirige vers login si non authentifié, gère le refresh de session), route `auth/callback/route.ts` (reçoit le code auth du magic link, appelle `exchangeCodeForSession`, redirige vers le dashboard), et AuthContext (fournit user + signOut à toute l'app).
+7. **UI de base** — composants réutilisables (Button, Input, Badge, Modal, ThemeToggle)
+8. **Layout admin** — Sidebar, TopBar (avec ThemeToggle + AvatarDropdown contenant "Mon profil" et "Se déconnecter"), AdminLayout. Structure `src/app/(admin)/`
+9. **Pages admin** — Dashboard (StatCards, activité récente, agents actifs), pages onglets (placeholder "En construction"), page agent (fiche + CRUD journal), page réglages, page profil
+10. **Page publique** — `src/app/(public)/` : HomePage selon tonalité choisie + LoginPage magic link
+11. **Page réglages complète** — Général (nom, description, slug, couleur accent live) + Tableaux de bord (CRUD onglets, réordonner) + Agents (CRUD complet)
+12. **Page profil** — nom, avatar (upload vers bucket privé + signed URL), choix du thème (light/dark/system)
+13. **Notifications** — cloche dans TopBar avec badge compteur. Notification de bienvenue créée à l'étape 3.
+14. **CLAUDE.md** — généré à partir de l'interview : stack, conventions, tables, comment relancer
+15. **README.md + PERSONNALISATION.md** — charger `references/readme-template.md`
+16. **Test bout-en-bout guidé** :
+
+```
+Ta Base est prête ! On va vérifier ensemble que tout fonctionne :
+
+1. Ouvre http://localhost:3000
+   → Tu devrais voir ta page publique avec ton nom et ta description
+
+2. Clique sur "Se connecter" et entre ton email admin
+   → Va vérifier ta boîte mail, tu devrais recevoir un magic link
+
+3. Clique sur le lien dans l'email
+   → Tu arrives sur ton tableau de bord
+
+4. Vérifie que tu vois :
+   - Tes onglets dans la sidebar
+   - Ton agent avec sa pastille verte
+   - La cloche de notifications en haut à droite
+
+5. Teste le dark mode (l'icône soleil/lune en haut à droite)
+
+6. Va dans "Mon profil" (clique sur ton avatar en haut à droite)
+   → Change ton nom, essaie le choix de thème
+
+7. Va dans Réglages et essaie de :
+   - Changer le nom de ton projet
+   - Ajouter un nouvel onglet
+   - Modifier la bio de ton agent
+
+8. Déconnecte-toi (dropdown avatar → Se déconnecter)
+   → Tu reviens sur la page publique
+
+Tout fonctionne ? 
+
+Si quelque chose ne marche pas, fais un screenshot et montre-le moi.
+On corrige ensemble.
+```
 
 ### Bloc optionnel — Déploiement
 
@@ -118,8 +180,9 @@ Ton app tourne sur http://localhost:3000. Tout fonctionne en local.
 
 Tu veux la mettre en ligne pour que d'autres puissent y accéder ?
 On peut faire ça maintenant avec Vercel (c'est gratuit), ou tu peux le faire plus tard.
+Rien ne presse — ton app tourne parfaitement en local.
 ```
-Si oui : guider import GitHub → Vercel → variables d'env → deploy.
+Si oui : guider import GitHub → Vercel → variables d'env → deploy. Ajouter les URLs de prod dans Supabase URL Configuration.
 Si non : rassurer ("Tu pourras le faire quand tu voudras").
 
 ## Structure du projet généré
@@ -163,6 +226,7 @@ src/
 │   ├── supabase/
 │   │   ├── client.ts
 │   │   └── server.ts
+│   ├── env.ts                    # Validation des variables d'env
 │   └── types.ts
 ├── contexts/
 │   ├── AuthContext.tsx            # Auth state provider + signOut
@@ -181,6 +245,8 @@ src/
 
 ## Ce que le skill NE fait PAS
 
+- Pas de création de projet Supabase (prérequis, fait avant)
+- Pas de connexion MCP (prérequis, fait avant)
 - Pas de logique IA dans les agents (CRUD pur, l'IA viendra dans une prochaine session — le dire)
 - Pas de multi-utilisateurs (un seul admin)
 - Pas de newsletter ni système de messages
