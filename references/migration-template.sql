@@ -132,43 +132,84 @@ ALTER TABLE public.page_views ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX idx_page_views_created_at ON public.page_views (created_at DESC);
 
--- ── RLS Policies ──
--- Profiles : l'utilisateur voit/modifie son profil
-CREATE POLICY "users_own_profile" ON public.profiles
-  FOR ALL USING (auth.uid() = user_id)
+-- ══════════════════════════════════════════════════
+-- RLS POLICIES — Audit complet
+-- ══════════════════════════════════════════════════
+--
+-- Architecture :
+--   - Page publique (vitrine) : visiteur non connecte (role anon)
+--     → doit pouvoir lire le nom/description du projet (app_settings)
+--     → doit pouvoir enregistrer une page vue (page_views)
+--     → ne doit rien voir d'autre
+--
+--   - Admin (connecte via magic link) : role authenticated
+--     → acces complet a tout
+--
+--   - Bucket avatars : PRIVE (pas public)
+--     → seul l'admin connecte peut lire/ecrire ses fichiers
+--
+
+-- ── app_settings ──
+-- Public : lecture seule (vitrine affiche le nom/description)
+-- Admin : lecture + ecriture
+CREATE POLICY "public_read_settings" ON public.app_settings
+  FOR SELECT TO anon USING (true);
+CREATE POLICY "admin_write_settings" ON public.app_settings
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+-- ── profiles ──
+-- Admin : son propre profil uniquement
+CREATE POLICY "own_profile" ON public.profiles
+  FOR ALL TO authenticated
+  USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
--- Settings : tout utilisateur authentifie peut lire/ecrire
-CREATE POLICY "authenticated_all" ON public.app_settings
+-- ── dashboard_tabs ──
+-- Admin uniquement
+CREATE POLICY "admin_all_tabs" ON public.dashboard_tabs
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "authenticated_all" ON public.dashboard_tabs
+-- ── agents ──
+-- Admin uniquement
+CREATE POLICY "admin_all_agents" ON public.agents
   FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "authenticated_all" ON public.agents
-  FOR ALL TO authenticated USING (true) WITH CHECK (true);
-
+-- ── journal_entries ──
+-- Admin : ses propres entrees uniquement
 CREATE POLICY "own_journal" ON public.journal_entries
-  FOR ALL USING (auth.uid() = user_id)
+  FOR ALL TO authenticated
+  USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
+-- ── notifications ──
+-- Admin : ses propres notifications uniquement
 CREATE POLICY "own_notifications" ON public.notifications
-  FOR ALL USING (auth.uid() = user_id)
+  FOR ALL TO authenticated
+  USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
--- Page views : insert public, read authenticated
-CREATE POLICY "anon_insert" ON public.page_views
+-- ── page_views ──
+-- Public : insertion (tracking anonyme)
+-- Admin : lecture (analytics)
+CREATE POLICY "anon_track" ON public.page_views
   FOR INSERT TO anon WITH CHECK (true);
-CREATE POLICY "authenticated_read" ON public.page_views
+CREATE POLICY "admin_read_views" ON public.page_views
   FOR SELECT TO authenticated USING (true);
 
--- ── Storage bucket pour les avatars ──
--- Cree le bucket "avatars" via Supabase:execute_sql :
---   INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', true);
+-- ══════════════════════════════════════════════════
+-- STORAGE — Bucket avatars (PRIVE)
+-- ══════════════════════════════════════════════════
 --
--- Puis les policies RLS sur storage.objects :
+-- Le bucket est cree via Supabase:execute_sql APRES la migration :
+--   INSERT INTO storage.buckets (id, name, public)
+--   VALUES ('avatars', 'avatars', false);
+--
+-- public = false → les URLs ne sont pas accessibles sans auth
+-- L'admin utilise supabase.storage.from('avatars').createSignedUrl()
+-- pour afficher son avatar, ou on passe par une API route /api/avatar
+--
 
--- L'utilisateur peut uploader dans son propre dossier (prefixe = son user_id)
+-- Upload : uniquement dans son propre dossier
 CREATE POLICY "avatar_upload" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -176,7 +217,15 @@ CREATE POLICY "avatar_upload" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- L'utilisateur peut mettre a jour/supprimer ses propres fichiers
+-- Lecture : uniquement ses propres fichiers
+CREATE POLICY "avatar_read" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- Mise a jour : uniquement ses propres fichiers
 CREATE POLICY "avatar_update" ON storage.objects
   FOR UPDATE TO authenticated
   USING (
@@ -184,17 +233,13 @@ CREATE POLICY "avatar_update" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
+-- Suppression : uniquement ses propres fichiers
 CREATE POLICY "avatar_delete" ON storage.objects
   FOR DELETE TO authenticated
   USING (
     bucket_id = 'avatars'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
-
--- Lecture publique (le bucket est public, les avatars sont visibles par tous)
-CREATE POLICY "avatar_public_read" ON storage.objects
-  FOR SELECT TO anon, authenticated
-  USING (bucket_id = 'avatars');
 
 -- ── Donnees initiales ──
 -- (inserees separement via Supabase:execute_sql avec les valeurs de l'interview)

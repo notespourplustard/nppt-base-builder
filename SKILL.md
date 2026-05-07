@@ -91,19 +91,21 @@ Afficher un récapitulatif complet. Attendre le "oui" avant de générer.
 
 Charger `references/migration-template.sql` et `references/design-system.md` pendant la génération.
 
-1. **Migration SQL** — montrer le SQL avec explications, appliquer via `Supabase:apply_migration`. Expliquer les RLS en termes simples ("un videur à l'entrée de ta base de données").
-2. **Données initiales** — insérer settings, onglets, agent via `Supabase:execute_sql`
-3. **Scaffolding** — `npx create-next-app`, installer les deps, `.env.local` avec les vraies clés, `tailwind.config.ts`
-4. **Fondations** — types, client Supabase, AuthContext, ThemeProvider (dark mode), hooks (useAuth, useTheme, useDashboardTabs, useAgents, useNotifications, useSettings)
-5. **UI de base** — composants réutilisables (Button, Input, Badge, Modal, ThemeToggle)
-6. **Layout admin** — Sidebar, TopBar (avec ThemeToggle), AdminLayout. Structure `src/app/(admin)/`
-7. **Pages admin** — Dashboard (StatCards, activité récente, agents actifs), pages onglets (placeholder "En construction"), page agent (fiche + CRUD journal), page réglages (4 sous-onglets), page profil
-8. **Page publique** — `src/app/(public)/` : HomePage selon tonalité choisie + LoginPage magic link
-9. **Page réglages complète** — Général (nom, description, slug, couleur accent live) + Tableaux de bord (CRUD onglets, réordonner) + Agents (CRUD complet) + Profil (nom, avatar, thème)
-10. **Notifications** — cloche dans TopBar avec badge compteur
-11. **CLAUDE.md** — généré à partir de l'interview : stack, conventions, tables, comment relancer
-12. **README.md + PERSONNALISATION.md** — charger `references/readme-template.md`
-13. **Test bout-en-bout guidé** — vérifier page publique, magic link, dashboard, réglages
+1. **Migration SQL** — montrer le SQL avec explications, appliquer via `Supabase:apply_migration`. Inclut toutes les tables + toutes les policies RLS + les policies Storage. Expliquer les RLS en termes simples ("un videur à l'entrée de ta base de données — il vérifie que seul toi peux accéder à tes données").
+2. **Storage bucket** — créer le bucket `avatars` (privé) via `Supabase:execute_sql` : `INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', false);`
+3. **Données initiales** — insérer settings, onglets, agent via `Supabase:execute_sql`
+4. **Scaffolding** — `npx create-next-app`, installer les deps, `.env.local` avec les vraies clés, `tailwind.config.ts`
+5. **Fondations** — types, client Supabase, AuthContext, ThemeProvider (dark mode), hooks (useAuth, useTheme, useDashboardTabs, useAgents, useNotifications, useSettings)
+6. **UI de base** — composants réutilisables (Button, Input, Badge, Modal, ThemeToggle)
+7. **Layout admin** — Sidebar, TopBar (avec ThemeToggle), AdminLayout. Structure `src/app/(admin)/`
+8. **Pages admin** — Dashboard (StatCards, activité récente, agents actifs), pages onglets (placeholder "En construction"), page agent (fiche + CRUD journal), page réglages, page profil
+9. **Page publique** — `src/app/(public)/` : HomePage selon tonalité choisie + LoginPage magic link
+10. **Page réglages complète** — Général (nom, description, slug, couleur accent live) + Tableaux de bord (CRUD onglets, réordonner) + Agents (CRUD complet)
+11. **Page profil** — nom, avatar (upload vers bucket privé + signed URL), choix du thème (light/dark/system)
+12. **Notifications** — cloche dans TopBar avec badge compteur
+13. **CLAUDE.md** — généré à partir de l'interview : stack, conventions, tables, comment relancer
+14. **README.md + PERSONNALISATION.md** — charger `references/readme-template.md`
+15. **Test bout-en-bout guidé** — vérifier page publique, magic link, dashboard, réglages, dark mode, profil
 
 ### Bloc optionnel — Déploiement
 
