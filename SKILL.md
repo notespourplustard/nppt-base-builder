@@ -94,12 +94,12 @@ Charger `references/migration-template.sql` et `references/design-system.md` pen
 1. **Migration SQL** — montrer le SQL avec explications, appliquer via `Supabase:apply_migration`. Expliquer les RLS en termes simples ("un videur à l'entrée de ta base de données").
 2. **Données initiales** — insérer settings, onglets, agent via `Supabase:execute_sql`
 3. **Scaffolding** — `npx create-next-app`, installer les deps, `.env.local` avec les vraies clés, `tailwind.config.ts`
-4. **Fondations** — types, client Supabase, AuthContext, hooks (useAuth, useDashboardTabs, useAgents, useNotifications, useSettings)
-5. **UI de base** — composants réutilisables (Button, Input, Badge, Modal)
-6. **Layout admin** — Sidebar, TopBar, AdminLayout. Structure `src/app/(admin)/`
-7. **Pages admin** — Dashboard (StatCards, activité récente, agents actifs), pages onglets (placeholder "En construction"), page agent (fiche + CRUD journal), page réglages (3 sous-onglets)
+4. **Fondations** — types, client Supabase, AuthContext, ThemeProvider (dark mode), hooks (useAuth, useTheme, useDashboardTabs, useAgents, useNotifications, useSettings)
+5. **UI de base** — composants réutilisables (Button, Input, Badge, Modal, ThemeToggle)
+6. **Layout admin** — Sidebar, TopBar (avec ThemeToggle), AdminLayout. Structure `src/app/(admin)/`
+7. **Pages admin** — Dashboard (StatCards, activité récente, agents actifs), pages onglets (placeholder "En construction"), page agent (fiche + CRUD journal), page réglages (4 sous-onglets), page profil
 8. **Page publique** — `src/app/(public)/` : HomePage selon tonalité choisie + LoginPage magic link
-9. **Page réglages complète** — Général (nom, description, slug, couleur accent live) + Tableaux de bord (CRUD onglets, réordonner) + Agents (CRUD complet)
+9. **Page réglages complète** — Général (nom, description, slug, couleur accent live) + Tableaux de bord (CRUD onglets, réordonner) + Agents (CRUD complet) + Profil (nom, avatar, thème)
 10. **Notifications** — cloche dans TopBar avec badge compteur
 11. **CLAUDE.md** — généré à partir de l'interview : stack, conventions, tables, comment relancer
 12. **README.md + PERSONNALISATION.md** — charger `references/readme-template.md`
@@ -131,6 +131,7 @@ src/
 │   │   ├── analytics/page.tsx    # En construction
 │   │   ├── [tab-slug]/page.tsx   # Onglets dynamiques
 │   │   ├── agents/[slug]/page.tsx
+│   │   ├── profil/page.tsx       # Mon profil (nom, avatar, theme)
 │   │   └── reglages/page.tsx
 │   ├── auth/
 │   │   ├── login/page.tsx
@@ -143,7 +144,8 @@ src/
 │   │   ├── TopBar.tsx
 │   │   ├── StatCard.tsx
 │   │   ├── AgentCard.tsx
-│   │   └── NotificationBell.tsx
+│   │   ├── NotificationBell.tsx
+│   │   └── ThemeToggle.tsx       # Toggle dark/light mode
 │   └── ui/
 │       ├── Button.tsx
 │       ├── Input.tsx
@@ -154,8 +156,11 @@ src/
 │   │   ├── client.ts
 │   │   └── server.ts
 │   └── types.ts
+├── contexts/
+│   └── ThemeContext.tsx           # Dark mode provider + persistance
 ├── hooks/
 │   ├── useAuth.ts
+│   ├── useTheme.ts               # Toggle + lecture theme
 │   ├── useDashboardTabs.ts
 │   ├── useAgents.ts
 │   ├── useNotifications.ts

@@ -18,14 +18,45 @@
   --color-ink-40: rgba(26, 26, 26, 0.4);
   --color-ink-20: rgba(26, 26, 26, 0.2);
   --color-ink-08: rgba(26, 26, 26, 0.08);
-  --color-accent: {{ACCENT_COLOR}};  /* remplace par le choix utilisateur */
+  --color-accent: {{ACCENT_COLOR}};
   --color-accent-soft: {{ACCENT_COLOR}}15;
   --color-sidebar-bg: #FAFAF9;
   --color-border: #E8E8E6;
   --font-sans: system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', monospace;
 }
+
+.dark {
+  --color-bg: #0F0F0F;
+  --color-ink: #E8E8E6;
+  --color-ink-70: rgba(232, 232, 230, 0.7);
+  --color-ink-55: rgba(232, 232, 230, 0.55);
+  --color-ink-40: rgba(232, 232, 230, 0.4);
+  --color-ink-20: rgba(232, 232, 230, 0.2);
+  --color-ink-08: rgba(232, 232, 230, 0.08);
+  --color-sidebar-bg: #161616;
+  --color-border: #2A2A2A;
+}
 ```
+
+## Dark mode
+
+- Toggle dans la TopBar (icone Sun/Moon, a cote de la cloche)
+- 3 modes : light / dark / system (suit les preferences OS)
+- Preference sauvegardee dans le profil utilisateur (table `profiles.theme`)
+- Au chargement : lire la preference depuis le profil, fallback sur `system`
+- ThemeProvider ajoute/retire la classe `dark` sur `<html>`
+- Tous les composants utilisent les CSS variables — pas de couleurs en dur
+
+## Page Mon profil
+
+Accessible depuis le dropdown avatar dans la TopBar.
+
+- Modifier son nom
+- Uploader un avatar (Supabase Storage)
+- Choisir le theme : light / dark / system (3 boutons radio visuels)
+- Toutes les modifications sauvegardees en temps reel (onBlur)
+- Pas de bouton "Sauvegarder" — feedback par toast
 
 ## Sidebar admin
 

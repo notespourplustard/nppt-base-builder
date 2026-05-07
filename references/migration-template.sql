@@ -31,6 +31,7 @@ CREATE TABLE public.profiles (
   nom text,
   avatar_url text,
   role text DEFAULT 'admin' CHECK (role IN ('admin', 'member')),
+  theme text DEFAULT 'system' CHECK (theme IN ('light', 'dark', 'system')),
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );
