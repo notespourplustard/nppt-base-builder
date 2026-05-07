@@ -1,6 +1,6 @@
 #!/bin/bash
 # base-builder — Installation du skill Claude Code
-# Usage: curl -fsSL https://raw.githubusercontent.com/mathildevigier/base-builder/main/install.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/notespourplustard/nppt-base-builder/main/install.sh | bash
 
 set -e
 

@@ -31,7 +31,7 @@ Puis ouvre http://localhost:3000 dans ton navigateur.
 
 1. Va sur http://localhost:3000
 2. Clique sur "Se connecter"
-3. Entre ton email : {{ADMIN_EMAIL}}
+3. Entre l'email que tu as configuré lors de l'installation
 4. Va dans ta boite mail et clique sur le magic link
 5. Tu arrives sur ton tableau de bord
 

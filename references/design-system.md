@@ -79,7 +79,16 @@ Accessible depuis le dropdown avatar dans la TopBar.
 - Fond : white
 - Bordure basse : 1px `var(--color-border)`
 - Gauche : breadcrumb (14px, ink-55)
-- Droite : NotificationBell (icone 20px, badge rond accent si count > 0) + Avatar dropdown
+- Droite : ThemeToggle (Sun/Moon) + NotificationBell (icone 20px, badge rond accent si count > 0) + Avatar dropdown
+
+## AvatarDropdown
+
+- Declencheur : clic sur l'avatar rond (32px) en haut a droite de la TopBar
+- Menu deroulant : fond white (dark: bg), border 1px `var(--color-border)`, border-radius 8px, shadow-md
+- Options :
+  - "Mon profil" — icone User 16px + texte 14px, lien vers `/profil`
+  - Separator : 1px `var(--color-border)`
+  - "Se deconnecter" — icone LogOut 16px + texte 14px ink-55, appelle `signOut()`
 
 ## StatCard
 

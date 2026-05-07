@@ -38,4 +38,11 @@ Apres migration, on doit avoir :
 - `journal_entries` — notes du journal de bord (lie a l'agent)
 - `notifications` — systeme de notifications
 
-Toutes avec RLS activee, policy "admin_all" sur `auth.uid() = user_id` ou equivalent.
+Toutes avec RLS activee. Architecture des policies :
+- `app_settings` : lecture publique (anon SELECT), ecriture admin uniquement (via `is_admin()`)
+- `profiles` : chaque utilisateur ne voit que son propre profil (`auth.uid() = user_id`)
+- `dashboard_tabs` : admin uniquement (via `is_admin()`)
+- `agents` : admin uniquement (via `is_admin()`)
+- `journal_entries` : chaque utilisateur ne voit que ses propres entrees (`auth.uid() = user_id`)
+- `notifications` : chaque utilisateur ne voit que ses propres notifications (`auth.uid() = user_id`)
+- `page_views` : insertion publique (anon + authenticated), lecture admin uniquement (via `is_admin()`)
